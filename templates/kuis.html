@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block title %}Pertanyaan {{ question_no }}{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4">
+  <!-- Kartu Progres -->
+  <div class="max-w-2xl mx-auto mb-6">
+    <div class="flex justify-between text-sm text-gray-600 mb-2">
+      <span>Pertanyaan {{ question_no }} dari 20</span>
+      <span>{{ progress_percent }}%</span>
+    </div>
+    <div class="w-full bg-gray-200 rounded-full h-2">
+      <div class="bg-jkn-indigo h-2 rounded-full" style="width:{{ progress_percent|default:0|add:'%' }};"></div>
+    </div>
+  </div>
+
+  <!-- Kartu Pertanyaan -->
+  <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden mb-6" id="question-card">
+    <div class="bg-jkn-indigo text-white p-5">
+      <div class="flex justify-between items-center">
+        <h2 class="text-xl font-bold">Pertanyaan {{ question_no }}</h2>
+        <button title="Mengapa pertanyaan ini diajukan?" class="text-white hover:text-indigo-200 group relative focus:outline-none">
+          <i class="fas fa-question-circle text-xl"></i>
+          <div class="absolute hidden group-hover:block bg-gray-800 text-white text-xs rounded py-1 px-2 mt-1 z-10 w-64">
+            Pertanyaan ini membantu mengukur gejala {{ category|lower }}.
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <div class="p-6">
+      <blockquote class="text-lg text-gray-800 italic border-l-4 border-jkn-indigo pl-4 mb-8">
+        “{{ question_text }}”
+      </blockquote>
+
+      <!-- Tombol Jawaban -->
+      <div class="flex justify-center space-x-8">
+        <button data-answer="ya" 
+          class="w-28 p-4 w-full rounded-lg bg-green-100 border-2 border-green-500 flex flex-col items-center justify-center hover:bg-green-200 transition-colors group focus:outline-none">
+          <i class="fas fa-check text-green-600 text-3xl group-hover:scale-110 transition-transform"></i>
+          <span class="text-sm font-medium mt-2">Ya</span>
+        </button>
+        <button data-answer="tidak" 
+          class="w-28 p-4 w-full rounded-lg bg-red-100 border-2 border-red-500 flex flex-col items-center justify-center hover:bg-red-200 transition-colors group focus:outline-none">
+          <i class="fas fa-times text-red-600 text-3xl group-hover:scale-110 transition-transform"></i>
+          <span class="text-sm font-medium mt-2">Tidak</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 💬 Feedback AIRA -->
+  <div id="aira-feedback" class="max-w-2xl mx-auto hidden">
+    <div class="bg-indigo-50 border-l-4 border-jkn-indigo rounded-r-lg p-5">
+      <div class="flex items-start">
+        <div class="bg-jkn-indigo text-white w-10 h-10 rounded-full flex items-center justify-center mr-3 flex-shrink-0">
+          <i class="fas fa-robot text-sm"></i>
+        </div>
+        <div>
+          <p class="font-medium text-jkn-indigo flex items-center">
+            <i class="fas fa-comment-dots mr-2"></i> AIRA:
+          </p>
+            <p id="feedback-text" class="mt-1 text-gray-700 min-h-6">
+              <span id="loading" class="hidden text-indigo-600">🧠 Sedang berpikir...</span>
+            </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tombol Lanjut -->
+  <div id="action-buttons" class="max-w-2xl mx-auto hidden mt-6">
+    <button id="btn-lanjut" 
+      class="w-full py-4 bg-jkn-indigo hover:bg-jkn-indigo600 text-white font-bold rounded-lg text-lg transition-colors focus:outline-none">
+      Lanjut ke Pertanyaan Berikutnya <i class="fas fa-arrow-right ml-2"></i>
+    </button>
+  </div>
+</div>
+
+<!-- stylelint-disable -->
+<style>
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .fadeIn {
+    animation: fadeIn 0.3s ease-out;
+  }
+</style>
+<!-- stylelint-enable -->
+
+<!-- eslint-disable -->
+<script>
+  // Ambil data dari context Django
+  const currentQuestionNo = {{ question_no }};
+  const sessionID = (() => {
+    const match = document.cookie.match(/(^|;\s*)session_id=([^;]*)/);
+    return match ? decodeURIComponent(match[2]) : 'temp';
+  })();
+
+  // Tambahkan kelas animasi setelah DOM siap
+  document.addEventListener('DOMContentLoaded', () => {
+    const feedbackEl = document.getElementById('aira-feedback');
+    if (feedbackEl) {
+      feedbackEl.classList.add('fadeIn');
+    }
+  });
+
+  // Event listener untuk tombol jawaban
+  document.querySelectorAll('[data-answer]').forEach(btn => {
+    btn.addEventListener('click', async function () {
+      const answer = this.getAttribute('data-answer');
+
+      // Reset styling
+      document.querySelectorAll('[data-answer]').forEach(b => {
+        b.classList.remove('bg-green-200', 'bg-red-200', 'border-green-600', 'border-red-600');
+      });
+
+      // Highlight yang dipilih
+      if (answer === 'ya') {
+        this.classList.add('bg-green-200', 'border-green-600');
+      } else {
+        this.classList.add('bg-red-200', 'border-red-600');
+      }
+      // Tampilkan loading
+      document.getElementById('loading').classList.remove('hidden');
+      document.getElementById('feedback-text').innerHTML = '<span id="loading" class="text-indigo-600">🧠 Sedang berpikir...</span>';
+
+      // Kirim jawaban ke API
+      try {
+        const response = await fetch("/api/aira/question/", {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token|escapejs }}'
+          },
+          body: JSON.stringify({
+            session_id: sessionID,
+            question_no: currentQuestionNo,
+            answer: answer
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        // Tampilkan feedback AIRA
+        // Sembunyikan loading, tampilkan respon
+        document.getElementById('aira-feedback').classList.remove('hidden');
+        document.getElementById('aira-feedback').classList.add('fadeIn');
+        document.getElementById('action-buttons').classList.remove('hidden');
+
+        document.getElementById('feedback-text').textContent = data.micro_response || "Terima kasih atas jawaban Anda.";
+
+        // Atur tombol lanjut
+        const btnLanjut = document.getElementById('btn-lanjut');
+        if (data.done) {
+          btnLanjut.textContent = "Lihat Hasil Skrining";
+          btnLanjut.onclick = () => window.location.href = "/hasil/";
+        } else {
+          btnLanjut.textContent = "Lanjut ke Pertanyaan Berikutnya";
+          btnLanjut.onclick = () => window.location.href = `/kuis/${data.next_question}/`;
+        }
+      } catch (err) {
+        console.error('Error:', err);
+        alert("Gagal mengirim jawaban. Silakan coba lagi.");
+      }
+    });
+  });
+</script>
+<!-- eslint-enable -->
+{% endblock %}

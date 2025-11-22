@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Langkah 1: Informasi Dasar{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4">
+  <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+    <div class="p-8">
+      <h2 class="text-2xl font-bold text-jkn-indigo mb-6 text-center">Langkah 1: Informasi Dasar</h2>
+      
+      <form id="demografiForm" method="POST">
+        {% csrf_token %}
+        
+        <!-- Hidden input untuk gender -->
+        <input type="hidden" name="gender" id="hidden-gender" required>
+        
+        <div class="space-y-6">
+          <!-- Jenis Kelamin -->
+          <div>
+            <label class="block text-gray-700 font-medium mb-3">Jenis Kelamin</label>
+            <div class="grid grid-cols-2 gap-4">
+              <button type="button" data-value="pria" 
+                class="py-4 px-4 bg-gray-100 rounded-lg border-2 border-gray-300 hover:bg-jkn-indigo hover:text-white transition-colors text-lg font-medium">
+                <i class="fas fa-male mr-2"></i> Pria
+              </button>
+              <button type="button" data-value="wanita" 
+                class="py-4 px-4 bg-gray-100 rounded-lg border-2 border-gray-300 hover:bg-jkn-indigo hover:text-white transition-colors text-lg font-medium">
+                <i class="fas fa-female mr-2"></i> Wanita
+              </button>
+            </div>
+          </div>
+
+          <!-- Usia -->
+          <div>
+            <label for="usia" class="block text-gray-700 font-medium mb-2">Usia (tahun)</label>
+            <input type="number" id="usia" name="age" min="10" max="100" required
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jkn-indigo600 focus:border-transparent">
+          </div>
+
+          <!-- Daerah Asal -->
+          <div>
+            <label for="daerah" class="block text-gray-700 font-medium mb-2">Daerah Asal</label>
+            <select id="daerah" name="region" required
+              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-jkn-indigo600 focus:border-transparent">
+              <option value="">Pilih Provinsi</option>
+              <option value="jakarta">DKI Jakarta</option>
+              <option value="jawa_barat">Jawa Barat</option>
+              <option value="jawa_tengah">Jawa Tengah</option>
+              <option value="jawa_timur">Jawa Timur</option>
+              <option value="bali">Bali</option>
+              <option value="sulawesi_selatan">Sulawesi Selatan</option>
+            </select>
+          </div>
+
+          <!-- Tombol Submit -->
+          <div class="pt-4">
+            <button type="submit" disabled 
+              class="w-full py-4 px-6 bg-jkn-indigo600 hover:bg-jkn-indigo text-white font-bold rounded-lg text-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+              <i class="fas fa-arrow-right mr-2"></i> Simpan & Lanjutkan
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Interaktivitas form
+  const genderBtns = document.querySelectorAll('button[data-value]');
+  const usiaInput = document.getElementById('usia');
+  const daerahSelect = document.getElementById('daerah');
+  const submitBtn = document.querySelector('button[type="submit"]');
+  const hiddenGender = document.getElementById('hidden-gender');
+
+  let selectedGender = null;
+
+  genderBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      genderBtns.forEach(b => b.classList.remove('bg-jkn-indigo', 'text-white'));
+      btn.classList.add('bg-jkn-indigo', 'text-white');
+      selectedGender = btn.getAttribute('data-value');
+      hiddenGender.value = selectedGender; // ← Simpan ke hidden input
+      checkFormValidity();
+    });
+  });
+
+  function checkFormValidity() {
+    const usiaValid = usiaInput.value && parseInt(usiaInput.value) >= 10 && parseInt(usiaInput.value) <= 100;
+    const daerahValid = daerahSelect.value !== '';
+    submitBtn.disabled = !(selectedGender && usiaValid && daerahValid);
+  }
+
+  usiaInput.addEventListener('input', checkFormValidity);
+  daerahSelect.addEventListener('change', checkFormValidity);
+</script>
+{% endblock %}

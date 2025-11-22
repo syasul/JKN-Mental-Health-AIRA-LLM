@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}JKN Mental Health{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            jkn: {
+              indigo: '#312e81',
+              indigo600: '#4f46e5',
+              green: '#16a34a',
+              orange: '#f97316',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-gray-100 font-sans">
+  <!-- Header -->
+  <header class="fixed top-0 left-0 right-0 z-50 bg-jkn-indigo text-white shadow-md">
+    <div class="container mx-auto px-4 py-3 flex items-center">
+      <div class="flex items-center space-x-3">
+        <div class="bg-white p-1 rounded">
+          <i class="fas fa-heartbeat text-jkn-indigo text-xl"></i>
+        </div>
+        <h1 class="text-xl font-bold">JKN Mental Health</h1>
+      </div>
+      <nav class="ml-auto hidden md:flex space-x-6">
+        <a href="/" class="hover:text-indigo-200">Beranda</a>
+        <a href="#" class="hover:text-indigo-200">Tentang</a>
+        <a href="#" class="hover:text-indigo-200">Bantuan</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Konten -->
+  <main class="pt-20 pb-10">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-gray-800 text-white py-4 text-center text-sm">
+    © 2025 JKN Mental Health | Data Anda aman dan rahasia
+  </footer>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AIRA Persona Form</title>
+    <style>
+        body { font-family: Arial; margin: 40px; }
+        label { display: block; margin-top: 10px; }
+        input, select { padding: 8px; width: 250px; }
+        button { margin-top: 15px; padding: 10px 20px; }
+        .box { padding: 20px; border: 1px solid #aaa; width: 320px; }
+    </style>
+</head>
+<body>
+
+<h2>Form Persona AIRA</h2>
+
+<div class="box">
+    <form method="POST">
+        {% csrf_token %}
+
+        <label>Usia:</label>
+        <input type="number" name="usia" required>
+
+        <label>Gender:</label>
+        <select name="gender">
+            <option value="L">Laki-laki</option>
+            <option value="P">Perempuan</option>
+        </select>
+
+        <label>Daerah:</label>
+        <input type="text" name="daerah" placeholder="Contoh: JAWA TIMUR" required>
+
+        <button type="submit">Kirim</button>
+    </form>
+</div>
+
+{% if submitted %}
+    <h3>Data yang Anda Kirim:</h3>
+    <p><b>Usia:</b> {{ usia }}</p>
+    <p><b>Gender:</b> {{ gender }}</p>
+    <p><b>Daerah:</b> {{ daerah }}</p>
+
+    <p style="margin-top: 20px; color: green;">
+        ✔ Django berjalan dengan baik!  
+        ✔ Form persona berhasil diterima.
+    </p>
+{% endif %}
+
+</body>
+</html>

@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}Pilih Cara Mulai{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4">
+  <div class="max-w-2xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+    <div class="p-8">
+      <h2 class="text-2xl font-bold text-jkn-indigo mb-6 text-center">Bagaimana Anda Ingin Memulai?</h2>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <button id="btn-psikolog" 
+           class="flex flex-col items-center justify-center p-6 bg-red-50 border-2 border-red-200 rounded-xl hover:bg-red-100 transition-colors">
+          <div class="bg-red-100 w-16 h-16 rounded-full flex items-center justify-center mb-3">
+            <i class="fas fa-user-md text-red-600 text-2xl"></i>
+          </div>
+          <span class="text-lg font-bold text-gray-800 text-center">Langsung Hubungkan ke Psikolog/Dokter</span>
+        </button>
+        <button id="btn-skrining" 
+           class="flex flex-col items-center justify-center p-6 bg-green-50 border-2 border-green-200 rounded-xl hover:bg-green-100 transition-colors">
+          <div class="bg-green-100 w-16 h-16 rounded-full flex items-center justify-center mb-3">
+            <i class="fas fa-clipboard-list text-green-600 text-2xl"></i>
+          </div>
+          <span class="text-lg font-bold text-gray-800 text-center">Skrining Dulu Aja</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const psikologBtn = document.getElementById('btn-psikolog');
+  const skriningBtn = document.getElementById('btn-skrining');
+
+  const csrfToken = '{{ csrf_token }}';
+  const choiceUrl = "{% url 'api:aira_choice' %}";
+  const startUrl = "{% url 'api:aira_start' %}";
+
+  psikologBtn.addEventListener('click', async () => {
+    const gender = "{{ request.session.gender }}";
+    const age = "{{ request.session.age }}";
+    const region = "{{ request.session.region }}";
+
+    try {
+      console.log("Mengirim data ke:", choiceUrl); // <-- Logging
+      console.log("Data yang dikirim:", { session_id: 'temp', choice: 'hubungkan_psikolog' });
+
+      const response = await fetch(choiceUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({
+          session_id: 'temp',
+          choice: 'hubungkan_psikolog'
+        })
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`HTTP ${response.status}: ${errorText}`);
+      }
+
+      const data = await response.json();
+      console.log("Response dari server:", data); // <-- Logging
+
+      if (data.status === 'redirect_psychologist') {
+        alert("Anda akan dihubungkan ke psikolog sekarang.");
+      }
+    } catch (err) {
+      console.error("Error saat hubungkan psikolog:", err);
+      alert(`Gagal menghubungkan ke psikolog. Detail: ${err.message}`);
+    }
+  });
+
+  skriningBtn.addEventListener('click', async () => {
+    // Ambil data dari session Django (dari template)
+    const gender = "{{ request.session.gender }}";
+    const age = "{{ request.session.age }}";
+    const region = "{{ request.session.region }}";
+
+    // Validasi sederhana di client-side
+    if (!gender || !age || !region) {
+      alert("Data demografi belum lengkap. Silakan isi ulang.");
+      return;
+    }
+
+    try {
+      console.log("Mengirim data ke:", startUrl); // <-- Logging
+      console.log("Data yang dikirim:", { age: parseInt(age), gender, region });
+
+      const response = await fetch(startUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({
+          age: parseInt(age),
+          gender: gender,
+          region: region
+        })
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`HTTP ${response.status}: ${errorText}`);
+      }
+
+      const data = await response.json();
+      console.log("Response dari server:", data); // <-- Logging
+
+      if (!data.session_id) {
+        throw new Error("Server tidak mengembalikan session_id.");
+      }
+
+      const session_id = data.session_id;
+
+      // Simpan session_id ke cookie
+      document.cookie = `session_id=${session_id}; path=/; SameSite=Lax; Secure`;
+
+      // Redirect ke kuis
+      window.location.href = '/kuis/1/';
+    } catch (err) {
+      console.error("Error saat memulai skrining:", err);
+      alert(`Gagal memulai skrining. Detail: ${err.message}`);
+    }
+  });
+</script>
+{% endblock %}
